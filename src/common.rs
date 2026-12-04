@@ -23,7 +23,7 @@ pub(crate) fn supported_gpu(_encode: bool) -> (bool, bool, bool) {
     use std::ffi::c_int;
     #[cfg(target_os = "linux")]
     extern "C" {
-        pub(crate) fn linux_support_nv() -> c_int;
+        pub(crate) fn linux_support_nv(encode: c_int) -> c_int;
         pub(crate) fn linux_support_amd() -> c_int;
         pub(crate) fn linux_support_intel() -> c_int;
     }
@@ -45,7 +45,7 @@ pub(crate) fn supported_gpu(_encode: bool) -> (bool, bool, bool) {
 
         #[cfg(target_os = "linux")]
         return (
-            linux_support_nv() == 0,
+            linux_support_nv(c_int::from(_encode)) == 0,
             linux_support_amd() == 0,
             linux_support_intel() == 0,
         );

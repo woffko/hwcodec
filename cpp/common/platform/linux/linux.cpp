@@ -3,7 +3,6 @@
 #include <cstring>
 #include <dlfcn.h>
 #include <errno.h>
-#include <exception> // Include the necessary header file
 #include <signal.h>
 #include <sys/prctl.h>
 
@@ -11,68 +10,28 @@
 #include <dynlink_cuda.h>
 #include <dynlink_loader.h>
 
-namespace
+int linux_support_nv(int encode)
 {
-  void load_driver(CudaFunctions **pp_cuda_dl, NvencFunctions **pp_nvenc_dl,
-                   CuvidFunctions **pp_cvdl)
-  {
-    if (cuda_load_functions(pp_cuda_dl, NULL) < 0)
-    {
-      LOG_TRACE(std::string("cuda_load_functions failed"));
-      throw "cuda_load_functions failed";
-    }
-    if (nvenc_load_functions(pp_nvenc_dl, NULL) < 0)
-    {
-      LOG_TRACE(std::string("nvenc_load_functions failed"));
-      throw "nvenc_load_functions failed";
-    }
-    if (cuvid_load_functions(pp_cvdl, NULL) < 0)
-    {
-      LOG_TRACE(std::string("cuvid_load_functions failed"));
-      throw "cuvid_load_functions failed";
-    }
+  CudaFunctions *cuda = nullptr;
+  if (cuda_load_functions(&cuda, nullptr) < 0) {
+    return -1;
   }
 
-  void free_driver(CudaFunctions **pp_cuda_dl, NvencFunctions **pp_nvenc_dl,
-                   CuvidFunctions **pp_cvdl)
-  {
-    if (*pp_cvdl)
-    {
-      cuvid_free_functions(pp_cvdl);
-      *pp_cvdl = NULL;
-    }
-    if (*pp_nvenc_dl)
-    {
-      nvenc_free_functions(pp_nvenc_dl);
-      *pp_nvenc_dl = NULL;
-    }
-    if (*pp_cuda_dl)
-    {
-      cuda_free_functions(pp_cuda_dl);
-      *pp_cuda_dl = NULL;
-    }
+  int result;
+  if (encode != 0) {
+    NvencFunctions *nvenc = nullptr;
+    result = nvenc_load_functions(&nvenc, nullptr);
+    nvenc_free_functions(&nvenc);
+  } else {
+    CuvidFunctions *cuvid = nullptr;
+    result = cuvid_load_functions(&cuvid, nullptr);
+    cuvid_free_functions(&cuvid);
   }
-} // namespace
-
-int linux_support_nv()
-{
-  try
-  {
-    CudaFunctions *cuda_dl = NULL;
-    NvencFunctions *nvenc_dl = NULL;
-    CuvidFunctions *cvdl = NULL;
-    load_driver(&cuda_dl, &nvenc_dl, &cvdl);
-    free_driver(&cuda_dl, &nvenc_dl, &cvdl);
-    return 0;
-  }
-  catch (...)
-  {
-    LOG_TRACE(std::string("nvidia driver not support"));
-  }
-  return -1;
+  cuda_free_functions(&cuda);
+  return result;
 }
 #else
-int linux_support_nv()
+int linux_support_nv(int)
 {
   return -1;
 }
